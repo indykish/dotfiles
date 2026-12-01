@@ -13,7 +13,7 @@ Give your agent this README and the prompt for its environment.
 
 > Set up this cloud session using the steps below. Use my existing desktop app. Record the absolute `fleet-start` path in the workspace instructions for new chats and project commands. Run the file check and report the result without printing secrets.
 
-1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host’s secret settings. Grant the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
+1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host’s secret settings. Grant the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`. For browser tests against a protected deployment, also set `VERCEL_BYPASS_SECRET` there.
 2. With Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html) installed. 
 ```sh
 git clone https://github.com/indykish/dotfiles.git ~/dotfiles
@@ -62,7 +62,7 @@ With `python3` and `op` on your path, generate both scopes, confirm the write pr
 exec zsh -l
 ```
 
-`all` also requires read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
+`all` also requires read access to `E2E_WORK`. The AgentsFleet scope reads `vercel-bypass-app` from `ZMB_CD_PROD`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
 | File under `~/.config/` | Loaded by |
 | --- | --- |
