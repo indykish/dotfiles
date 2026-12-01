@@ -1,142 +1,70 @@
-# dotfiles
+# AgentsFleet setup
 
-[![gitleaks](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml/badge.svg?branch=master)](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml)
-[![orly](https://img.shields.io/npm/v/@agentsfleet/orly?label=orly)](https://www.npmjs.com/package/@agentsfleet/orly)
+Use the same commands on macOS or Linux with Antigravity, Codex, Claude Code, or a terminal. Run them on the computer where the agent executes shell commands.
 
-Kishore's macOS setup. Names, emails, and paths are Kishore's, and the clone
-lives at `~/Projects/dotfiles`.
+## 1. Install tools once per host
 
-- [Git](https://git-scm.com)
-- [tmux](https://github.com/tmux/tmux)
-- [Starship](https://starship.rs)
-- [mise](https://mise.jdx.dev)
-- [iTerm2](https://iterm2.com)
-- [Rex](https://www.superlogical.com/updates/public-testing-beginning) (not installed yet)
-- Coding agents: [Claude Code](https://claude.com/claude-code),
-  [Codex](https://github.com/openai/codex), [Amp](https://ampcode.com),
-  [opencode](https://opencode.ai)
-
-> [!IMPORTANT]
-> Rules, gates, and agent governance moved to
-> [agentsfleet/orly](https://github.com/agentsfleet/orly). Run `orly init` in
-> each repository; nothing resolves out of this checkout.
-
-## Before you begin
-
-- Git, with SSH access to GitHub
-- [Homebrew](https://brew.sh): `brew install coreutils && brew install --cask iterm2`
-- [mise](https://mise.jdx.dev/getting-started.html): `curl https://mise.run | sh`
-  (not the Homebrew build; `.zshrc` activates `~/.local/bin/mise`)
-- [gstack](https://github.com/garrytan/gstack)
-- The coding agents you use
-
-## Set up a new machine
-
-### 1. Clone
+Start with Git, Bash, curl, your agent CLI, and access to the AgentsFleet repository. On a plain VM use Bash as your agent shell.
 
 ```bash
-git clone git@github.com:indykish/dotfiles.git ~/Projects/dotfiles
-cd ~/Projects/dotfiles
+git clone https://github.com/indykish/dotfiles.git "$HOME/dotfiles"
+cd "$HOME/dotfiles"
+# Install mise if this machine needs it.
+if ! command -v mise >/dev/null && ! test -x "$HOME/.local/bin/mise"; then
+  curl -fsSL https://mise.run -o /tmp/install-mise.sh && sh /tmp/install-mise.sh
+fi
+bin/fleet-tools agy
 ```
 
-### 2. Link the configs
+Choose `agy`, `codex`, `claude`, or `vm` for the last argument. The installer sets up Bun, Rust, cargo-shear, Python, Node, the 1Password CLI, orly, gstack, EGM, GitHub CLI, yq, gitleaks, shellcheck, actionlint, CMake and Tuist. The VM option installs skills locally and uses gstack's Codex layout. Restart your agent after installing its skills. Docker-dependent tests also require a running Docker engine with the privileges required by the test.
+
+## 2. Configure 1Password once
+
+1. In vault `ZMB_LOCAL_ENV`, create an item named `agent-session`. Add four fields named exactly `ENCRYPTION_MASTER_KEY`, `AGENTSFLEET_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID`. Populate them from the intended existing environment. Keep the encryption key that protects the data you will use.
+2. In vault `ZMB_CD_DEV`, check that the `clerk-dev` item's `publishable-key`, `secret-key`, and `issuer` belong to your intended development Clerk instance. Both publishable-key names in the UI file use this field. To use another field, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_REF` and `CLERK_PUBLISHABLE_KEY_REF` to its full 1Password reference.
+3. Give a 1Password service account read access to those two vaults. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host's secret environment settings. For a local Bash terminal, enter it at a hidden prompt:
+
+   ```bash
+   read -rsp '1Password service account token: ' OP_SERVICE_ACCOUNT_TOKEN && echo
+   export OP_SERVICE_ACCOUNT_TOKEN
+   ```
+
+Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. A host with the four bindings already injected can use them immediately. E2E commands also require read access to `E2E_WORK`. An enrolled runner can supply `AGENTSFLEET_RUNNER_TOKEN_REF`.
+
+## 3. Start each chat from the working tree
+
+Clone the project once if you need a checkout:
 
 ```bash
-for f in .zshrc .zshenv .tmux.conf .config/starship.toml .config/mise/config.toml \
-  .claude/settings.json .codex/config.toml .config/amp/settings.json \
-  .config/opencode/opencode.json bin/provision-env-1password; do
-  mkdir -p ~/"$(dirname "$f")" && ln -sfn "$PWD/$f" ~/"$f"
-done
+git clone https://github.com/agentsfleet/agentsfleet.git "$HOME/agentsfleet"
 ```
 
-Symlinks, so changes you or an installer make show up here as a diff to commit.
-`ln -sfn` replaces whatever is already at the target; back it up first.
+From the checkout or worktree you want to use, run **one** command:
 
-### 3. Copy the Git config and install tools
+| Host | Command |
+| --- | --- |
+| Antigravity CLI | `~/dotfiles/bin/fleet-start -- agy` |
+| Codex CLI | `~/dotfiles/bin/fleet-start -- codex` |
+| Claude Code | `~/dotfiles/bin/fleet-start -- claude` |
+| VM terminal | `~/dotfiles/bin/fleet-start -- bash` |
 
-Change the name and emails in `.gitconfig` and `.gitconfig-agentsfleet` first.
-`cp -i` asks before overwriting.
+The launcher checks tools, fetches the current branch's upstream, fast-forwards when possible, and starts the command with its environment. It reports dirty trees that would need updating, diverged branches and detached heads. To synchronize several checkouts, pass one `--repo /absolute/path` per checkout before `--`. A development command runs in the directory where you invoked the launcher.
+
+For a hosted chat with an existing agent process, configure its task-start instructions to run `~/dotfiles/bin/fleet-start --sync-only` from the checkout. Run development commands through `~/dotfiles/bin/fleet-start -- make <target>` in that environment. Replace `~/dotfiles` with the installed path. A shell hook's exports reach its children. GUI apps need a hook or a wrapped shell command inside the app's execution environment.
+
+## Select only the environment you need
+
+`fleet-start` selects AgentsFleet. For direct use after the tool install, load its executable paths in Bash:
 
 ```bash
-cp -i .gitconfig .gitconfig-agentsfleet .gitignore_global ~/
-~/.local/bin/mise install
-exec zsh
+export PATH="$(cat "${FLEET_TOOL_HOME:-$HOME/.local/share/fleet-tools}/tool-path"):$PATH"
+~/dotfiles/bin/fleet-env --only agentsfleet --run bash
+~/dotfiles/bin/fleet-env --only e2e --run bash
 ```
 
-Then install orly with `bun add -g @agentsfleet/orly`, and set the iTerm2
-profile font to MesloLGS NF 13.
+Each command opens a shell for the selected scope. Exit the shell after its services stop. The provisioner removes its temporary UI, runner, and daemon files when the foreground command exits. The session pepper and encryption key are inherited by the native daemon.
 
-### 4. Load AgentsFleet for a session
-
-The same setup works in a Bash session on Antigravity, Codex, Claude, or a VM.
-Install Bash, Python 3.8+, and the 1Password CLI. Use your host's secret settings
-to inject a read-only `OP_SERVICE_ACCOUNT_TOKEN` scoped to the development vaults
-`ZMB_LOCAL_ENV` and `ZMB_CD_DEV` and any vault holding your override references.
-
-From this checkout:
-
-```bash
-source bin/env-setup.sh
-# Run AgentsFleet commands in this shell or its descendants.
-```
-
-The script exports shared credentials and sets the UI, runner, and daemon
-environment file paths. It uses a new private temporary directory per invocation
-and writes files with mode `600`. The encryption key and session pepper are
-exported to the session for the native daemon. Remove the temporary directory
-after the services and commands using it have stopped.
-
-```bash
-rm -r -- "${AGENTSFLEET_UI_ENV_FILE:?}" "${AGENTSFLEET_RUNNER_ENV_FILE:?}" "${AGENTSFLEET_RUSTD_ENV_FILE:?}"
-rmdir -- "${AGENTSFLEET_UI_ENV_FILE%/*}"
-unset AGENTSFLEET_UI_ENV_FILE AGENTSFLEET_RUNNER_ENV_FILE AGENTSFLEET_RUSTD_ENV_FILE
-```
-
-Supply these through your host's secure settings or configure their corresponding
-`_REF` variables with approved 1Password references:
-
-- `ENCRYPTION_MASTER_KEY` (reuse the existing key for existing encrypted data)
-- `AGENTSFLEET_API_KEY`
-- `ANTHROPIC_API_KEY` and `ANTHROPIC_WORKSPACE_ID`
-
-An explicit reference takes precedence over an existing binding. Existing
-bindings otherwise take precedence over vault defaults. For an existing Clerk
-deployment, match both publishable key names to the intended Clerk instance.
-Set `AGENTSFLEET_RUNNER_TOKEN_REF` if you need an enrolled runner.
-
-Host-specific tool paths, Git authentication, and app sign-ins are configured
-on each host. Use the host's startup hook, if available, or source the script
-in the same shell command that starts your workload. Run provisioning at session
-startup, after secret injection and after any VM snapshot has been restored.
-
-### Legacy workstation and E2E files (optional)
-
-```bash
-provision-env-1password            # write
-provision-env-1password --doctor   # verify
-```
-
-Needs `OP_SERVICE_ACCOUNT_TOKEN` exported; never commit or print it. Writes
-these from 1Password, mode `600`:
-
-- `~/.config/agentsfleet/.env`: API keys, the Grafana dev connection
-  (`GRAFANA_SERVER` and `GRAFANA_TOKEN` for `gcx`, plus `GRAFANA_DEV_*`
-  namespace and datasource UIDs), and paths to the three files below
-- `~/.config/agentsfleet/ui.env.local`, `runner.env.local`, `agentsfleetd.env.local`
-- `~/.config/e2e/.env`
-
-## macOS process limits (optional)
-
-Only if you see `fork: resource temporarily unavailable`:
-
-```bash
-echo "kern.maxproc=16384" | sudo tee -a /etc/sysctl.conf
-echo "kern.maxprocperuid=8192" | sudo tee -a /etc/sysctl.conf
-sudo sysctl -w kern.maxproc=16384 kern.maxprocperuid=8192
-printf '%s\n' 'ulimit -u 8192' 'ulimit -n 65536' >> ~/.zshenv && exec zsh
-```
-
-Repeated runs append duplicate lines; inspect both files first.
+To write persistent workstation files, run `~/dotfiles/bin/fleet-env --only agentsfleet` or `--only e2e` and confirm the destination. Use `--only all` for both. Verify the selected files with `~/dotfiles/bin/fleet-env --only agentsfleet --doctor` or the corresponding scope.
 
 ## License
 

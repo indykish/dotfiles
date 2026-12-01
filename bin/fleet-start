@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Sync the specified working trees, then launch a session from the caller's directory.
+set -euo pipefail
+bin=$(cd "$(dirname "$0")" && pwd)
+state=${FLEET_TOOL_HOME:-"$HOME/.local/share/fleet-tools"}
+if [[ -f "$state/tool-path" ]]; then
+    IFS= read -r tool_path < "$state/tool-path"
+    export PATH="$tool_path:$PATH"
+fi
+
+"$bin/fleet-tools" --check
+
+repos=()
+while [[ ${1:-} == --repo ]]; do
+    repos+=("${2:?--repo requires a checkout directory}")
+    shift 2
+done
+case "${1:-}" in
+    --sync-only) [[ $# == 1 ]] || exit 2 ;;
+    --) shift; [[ $# -gt 0 ]] || { echo 'Missing command' >&2; exit 2; } ;;
+    *) echo 'Usage: fleet-start [--repo DIR ...] {--sync-only | -- COMMAND ...}' >&2; exit 2 ;;
+esac
+[[ ${#repos[@]} -gt 0 ]] || repos+=("$PWD")
+for repo in "${repos[@]}"; do
+    (
+        cd "$repo"
+        branch=$(git symbolic-ref -q --short HEAD) || { echo "$repo has a detached HEAD" >&2; exit 1; }
+        remote=$(git config --get "branch.$branch.remote" || echo origin)
+        upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null) || {
+            case "$branch" in
+                main|master) upstream="$remote/$branch" ;;
+                work) upstream=$(git symbolic-ref --short "refs/remotes/$remote/HEAD") ;;
+                *) echo "$repo: set the upstream for $branch before starting" >&2; exit 1 ;;
+            esac
+        }
+        git fetch --quiet "$remote"
+        if ! git merge-base --is-ancestor "$upstream" HEAD; then
+            [[ -z $(git status --porcelain) ]] || { echo "$repo: pending edits prevent update" >&2; exit 1; }
+            git -c merge.autoStash=false merge --quiet --ff-only "$upstream"
+        fi
+        printf '%s  %s  %s\n' "$repo" "$branch" "$(git rev-parse --short HEAD)"
+    )
+done
+[[ $1 == --sync-only ]] || exec "$bin/fleet-env" --only agentsfleet --run "$@"
