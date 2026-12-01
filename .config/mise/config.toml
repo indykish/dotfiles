@@ -30,7 +30,6 @@ usage = "latest"
 protobuf = "latest"
 glab = { version = "latest", exe = "glab" }
 tmux = "latest"
-tuist = "4.214.1"
 node = "26"
 actionlint = "latest"
 gitleaks = "latest"

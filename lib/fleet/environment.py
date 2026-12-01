@@ -4,7 +4,7 @@ import re
 import subprocess
 from pathlib import Path
 
-local, dev = "ZMB_LOCAL_ENV", "ZMB_CD_DEV"
+local, dev, prod = "ZMB_LOCAL_ENV", "ZMB_CD_DEV", "ZMB_CD_PROD"
 
 
 class Vault:
@@ -59,6 +59,10 @@ def ui_settings(source):
                         ("CLERK_PUBLISHABLE_KEY", "publishable-key"), ("CLERK_SECRET_KEY", "secret-key"),
                         ("CLERK_WEBHOOK_SECRET", "webhook-secret")):
         ui[name] = source.secret(name, "clerk-dev", field, dev)
+    # Browser tests send this to a protected app deployment. Its item sits in the
+    # production vault, so a session reads it only when its host names it.
+    if not source.session or os.getenv("VERCEL_BYPASS_SECRET") or os.getenv("VERCEL_BYPASS_SECRET_REF"):
+        ui["VERCEL_BYPASS_SECRET"] = source.secret("VERCEL_BYPASS_SECRET", "vercel-bypass-app", vault=prod)
     return ui
 
 
@@ -89,8 +93,7 @@ def agentsfleet(source, root):
             shared[name] = source.secret(name, item, field, vault=dev)
         if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["ENCRYPTION_MASTER_KEY"]):
             raise SystemExit("ENCRYPTION_MASTER_KEY must contain 64 hexadecimal characters.")
-        shared.update(AUTH_SESSION_CODE_PEPPER=pepper, AUTH_CODE_PEPPER=pepper,
-                      TUIST_TOKEN=source.secret("TUIST_TOKEN", "tuist-api-token"), **source.settings(TUIST_PROJECT="agentsfleet/codex"))
+        shared.update(AUTH_SESSION_CODE_PEPPER=pepper, AUTH_CODE_PEPPER=pepper)
         for name in ("CLERK_WEBHOOK_SECRET", "CLERK_PUBLISHABLE_KEY"):
             daemon[name] = ui[name]
     else:
