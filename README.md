@@ -66,7 +66,50 @@ exec zsh
 Then install orly with `bun add -g @agentsfleet/orly`, and set the iTerm2
 profile font to MesloLGS NF 13.
 
-### 4. Write secret files (optional)
+### 4. Load AgentsFleet for a session
+
+The same setup works in a Bash session on Antigravity, Codex, Claude, or a VM.
+Install Bash, Python 3.8+, and the 1Password CLI. Use your host's secret settings
+to inject a read-only `OP_SERVICE_ACCOUNT_TOKEN` scoped to the development vaults
+`ZMB_LOCAL_ENV` and `ZMB_CD_DEV` and any vault holding your override references.
+
+From this checkout:
+
+```bash
+source bin/env-setup.sh
+# Run AgentsFleet commands in this shell or its descendants.
+```
+
+The script exports shared credentials and sets the UI, runner, and daemon
+environment file paths. It uses a new private temporary directory per invocation
+and writes files with mode `600`. The encryption key and session pepper are
+exported to the session for the native daemon. Remove the temporary directory
+after the services and commands using it have stopped.
+
+```bash
+rm -r -- "${AGENTSFLEET_UI_ENV_FILE:?}" "${AGENTSFLEET_RUNNER_ENV_FILE:?}" "${AGENTSFLEET_RUSTD_ENV_FILE:?}"
+rmdir -- "${AGENTSFLEET_UI_ENV_FILE%/*}"
+unset AGENTSFLEET_UI_ENV_FILE AGENTSFLEET_RUNNER_ENV_FILE AGENTSFLEET_RUSTD_ENV_FILE
+```
+
+Supply these through your host's secure settings or configure their corresponding
+`_REF` variables with approved 1Password references:
+
+- `ENCRYPTION_MASTER_KEY` (reuse the existing key for existing encrypted data)
+- `AGENTSFLEET_API_KEY`
+- `ANTHROPIC_API_KEY` and `ANTHROPIC_WORKSPACE_ID`
+
+An explicit reference takes precedence over an existing binding. Existing
+bindings otherwise take precedence over vault defaults. For an existing Clerk
+deployment, match both publishable key names to the intended Clerk instance.
+Set `AGENTSFLEET_RUNNER_TOKEN_REF` if you need an enrolled runner.
+
+Host-specific tool paths, Git authentication, and app sign-ins are configured
+on each host. Use the host's startup hook, if available, or source the script
+in the same shell command that starts your workload. Run provisioning at session
+startup, after secret injection and after any VM snapshot has been restored.
+
+### Legacy workstation and E2E files (optional)
 
 ```bash
 provision-env-1password            # write
