@@ -25,13 +25,13 @@ Give your agent this README and the prompt for its environment.
 '
 ```
 
-With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The three service files last until the command exits. For an interactive shell, run `~/dotfiles/bin/fleet-start bash`.
+From your project checkout, run `~/dotfiles/bin/fleet-start bash` to open a shell with the AgentsFleet environment.
 
 <a id="local-mac"></a>
 
 ## Local Mac · Claude Code, Codex, or OpenCode
 
-> Set up this Mac using the steps below. Back up my shell files, preserve the bootstrap token, and enable xterm-kitty for Rex. After doctor passes, remove the old provision-env-1password launcher and only the env files it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
+> Set up this Mac using the steps below. Back up my shell files and preserve the bootstrap token. After doctor passes, remove the old provision-env-1password launcher and only the env files it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
 
 Open a terminal on your Mac. Save any local edits and link the shell files once. Change the first line if your checkout lives elsewhere.
 
@@ -42,12 +42,6 @@ git pull --ff-only &&
 mkdir -p ~/.config/zsh &&
 ln -si "$PWD/.config/zsh/interactive.zsh" ~/.config/zsh/ &&
 ln -si "$PWD/.zshenv" "$PWD/.zshrc" "${ZDOTDIR:-$HOME}/"
-```
-
-For Rex, install the Kitty terminfo entry if needed.
-
-```zsh
-infocmp xterm-kitty >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/kovidgoyal/kitty/master/terminfo/kitty.terminfo | tic -x -o ~/.terminfo /dev/stdin
 ```
 
 `fleet-env` uses the exported token or the one in your existing `~/.config/agentsfleet/.env`. If this is your first setup, enter the token at a hidden zsh prompt.
@@ -74,7 +68,9 @@ exec zsh -l
 | `agentsfleet/runner.env.local` | AgentsFleet runner |
 | `agentsfleet/agentsfleetd.env.local` | AgentsFleet daemon |
 
-[.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh), including `~/.railway/env` when present. In a fresh Rex tab, `print -r -- "$TERM"` should show `xterm-kitty`. Inside tmux, expect `tmux-256color`.
+[.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh), including `~/.railway/env` when present.
+
+In a fresh Rex tab, run `print -r -- "$TERM"` to check the terminal type.
 
 ## Change a version or vault reference
 
@@ -84,8 +80,16 @@ For example, to update Rust from `1.100.0` to `1.100.1`, edit the existing line 
 rust = "1.100.1"
 ```
 
-From the dotfiles checkout, run `./bin/fleet-tools && ./bin/fleet-tools --check`. Pins for orly, gstack, and EGM live under `[vars]` in the same file.
+From the dotfiles checkout, install and check the tools.
 
-The runner token defaults to `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To use a different field, export its full `op://` reference as `AGENTSFLEET_RUNNER_TOKEN_REF` before running `fleet-env`. [Vault mappings](lib/fleet/environment.py)
+```sh
+./bin/fleet-tools && ./bin/fleet-tools --check
+```
+
+Set versions for orly, gstack, and EGM under `[vars]` in the same config.
+
+The default runner token is `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`.
+
+To use another field, export its full `op://` reference as `AGENTSFLEET_RUNNER_TOKEN_REF` before running `fleet-env`. [Vault mappings](lib/fleet/environment.py)
 
 [MIT license](LICENSE)
