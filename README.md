@@ -31,14 +31,13 @@ The installer builds the shared tools and links skills under `~/.agents/skills`.
 
 The only secret a new VM needs in its process environment is `OP_SERVICE_ACCOUNT_TOKEN`. Complete steps 1 and 2 once in 1Password, then inject the token on each VM.
 
-1. Use the following fields on the existing items in `ZMB_CD_DEV`. On `agentsfleet-anthropic-api-token`, set the `workspace-id` field to the Anthropic workspace ID for its key, or set `ANTHROPIC_WORKSPACE_ID_REF` to the 1Password reference where that ID is stored. When connecting to an existing database, verify that its data was encrypted with the selected master key.
+1. Use the following fields on the existing items in `ZMB_CD_DEV`. When connecting to an existing database, verify that its data was encrypted with the selected master key.
 
    | Variable | Item | Field |
    | --- | --- | --- |
    | `ENCRYPTION_MASTER_KEY` | `encryption-master-key` | `credential` |
    | `AGENTSFLEET_API_KEY` | `agentsfleet-admin` | `api-key` |
    | `ANTHROPIC_API_KEY` | `agentsfleet-anthropic-api-token` | `credential` |
-   | `ANTHROPIC_WORKSPACE_ID` | `agentsfleet-anthropic-api-token` | `workspace-id` |
 
 2. In vault `ZMB_CD_DEV`, check that the `clerk-dev` item's `publishable-key`, `secret-key`, and `issuer` belong to your intended development Clerk instance. Both publishable-key names in the UI file use this field. To use another field, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_REF` and `CLERK_PUBLISHABLE_KEY_REF` to its full 1Password reference.
 3. Give the service account read access to `ZMB_CD_DEV` for the development items and `ZMB_LOCAL_ENV` for the existing tool credentials. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host's secret environment settings. For a local Bash terminal, enter it at a hidden prompt:
@@ -48,7 +47,7 @@ The only secret a new VM needs in its process environment is `OP_SERVICE_ACCOUNT
    export OP_SERVICE_ACCOUNT_TOKEN
    ```
 
-Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. A host with the four bindings already injected can use them immediately. E2E commands also require read access to `E2E_WORK`. An enrolled runner can supply `AGENTSFLEET_RUNNER_TOKEN_REF`.
+Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. E2E commands also require read access to `E2E_WORK`. An enrolled runner can supply `AGENTSFLEET_RUNNER_TOKEN_REF`.
 
 ## 3. Start each chat from the working tree
 

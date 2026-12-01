@@ -83,7 +83,6 @@ def agentsfleet(source, root):
             ("ENCRYPTION_MASTER_KEY", "encryption-master-key", "credential"),
             ("AGENTSFLEET_API_KEY", "agentsfleet-admin", "api-key"),
             ("ANTHROPIC_API_KEY", "agentsfleet-anthropic-api-token", "credential"),
-            ("ANTHROPIC_WORKSPACE_ID", "agentsfleet-anthropic-api-token", "workspace-id"),
         ):
             shared[name] = source.secret(name, item, field, vault=dev)
         if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["ENCRYPTION_MASTER_KEY"]):
