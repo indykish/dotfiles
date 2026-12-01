@@ -3,35 +3,37 @@
 [![gitleaks](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml/badge.svg?branch=master)](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml)
 [![orly](https://img.shields.io/npm/v/@agentsfleet/orly?label=orly)](https://www.npmjs.com/package/@agentsfleet/orly)
 
-My shell configuration, development tools, and 1Password setup for AI work on macOS and Linux.
+<a id="set-up-with-an-agent"></a>
 
-## Set up with an agent
+Give your agent this README and the prompt for its environment.
 
-Give your agent this README link and the prompt for the machine where it runs commands.
+<a id="cloud-vm"></a>
 
-**Cloud VM · Agy Desktop, Codex, or Claude**
+## Cloud session · Antigravity (Agy), Codex, or Claude
 
-> Set up this VM using the Cloud VM steps below. Reuse my dotfiles checkout or clone indykish/dotfiles to ~/dotfiles. Install the tools, then use the host's OP_SERVICE_ACCOUNT_TOKEN for the agentsfleet scope. Use my existing desktop app. In its workspace instructions, record the absolute fleet-start path for chat startup and project commands. Run the smoke check below and report the result without printing secrets.
+> Set up this cloud session using the steps below. Use my existing desktop app. Record the absolute `fleet-start` path in the workspace instructions for new chats and project commands. Run the file check and report the result without printing secrets.
 
-**Local Mac · Claude or OpenCode**
-
-> Follow the Local Mac steps below in my existing checkout. Keep the bootstrap token available. Back up my active shell files before linking the three files from this repo. Set up xterm-kitty for Rex. Once doctor passes, remove the old provision-env-1password launcher and any env files you confirm it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
-
-## Cloud VM
-
-1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the VM's secret settings. Give the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
-2. Start with Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html). Reuse the dotfiles checkout or clone it with `git clone https://github.com/indykish/dotfiles.git ~/dotfiles`. From that checkout, run `./bin/fleet-tools` and `./bin/fleet-tools --check`.
-3. From the **project checkout**, run `~/dotfiles/bin/fleet-start` at the start of each chat to check tools and sync the branch. Prefix project commands with the same path. Substitute your actual dotfiles path if needed.
+1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host’s secret settings. Grant the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
+2. With Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html) installed, open your dotfiles checkout or clone it with `git clone https://github.com/indykish/dotfiles.git ~/dotfiles`. From the checkout, run `./bin/fleet-tools && ./bin/fleet-tools --check`.
+3. From the **project checkout**, run `~/dotfiles/bin/fleet-start` at the start of each chat to check tools and sync the branch. Prefix project commands with that path. Adjust it if your dotfiles live elsewhere.
 
 ```sh
-~/dotfiles/bin/fleet-start sh -ec 'test -r "$AGENTSFLEET_UI_ENV_FILE" && test -r "$AGENTSFLEET_RUNNER_ENV_FILE" && test -r "$AGENTSFLEET_RUSTD_ENV_FILE"'
+~/dotfiles/bin/fleet-start sh -ec '
+  test -r "$AGENTSFLEET_UI_ENV_FILE"
+  test -r "$AGENTSFLEET_RUNNER_ENV_FILE"
+  test -r "$AGENTSFLEET_RUSTD_ENV_FILE"
+'
 ```
 
-With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The command inherits the shared credentials and three private file paths. The files are removed when it exits. For an interactive session, run `~/dotfiles/bin/fleet-start bash`.
+With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The three service files last until the command exits. For an interactive shell, run `~/dotfiles/bin/fleet-start bash`.
 
-## Local Mac
+<a id="local-mac"></a>
 
-Open a terminal on your Mac. If your dotfiles checkout is somewhere other than `~/dotfiles`, change the first line to its path. Link the shell files once. Save any local edits first. `ln -i` asks before replacing an existing file.
+## Local Mac · Claude Code, Codex, or OpenCode
+
+> Set up this Mac using the steps below. Back up my shell files, preserve the bootstrap token, and enable xterm-kitty for Rex. After doctor passes, remove the old provision-env-1password launcher and only the env files it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
+
+Open a terminal on your Mac. Save any local edits and link the shell files once. Change the first line if your checkout lives elsewhere.
 
 ```zsh
 cd ~/dotfiles &&
@@ -42,7 +44,7 @@ ln -si "$PWD/.config/zsh/interactive.zsh" ~/.config/zsh/ &&
 ln -si "$PWD/.zshenv" "$PWD/.zshrc" "${ZDOTDIR:-$HOME}/"
 ```
 
-For Rex, install the Kitty terminfo entry if it’s missing. Run this once on the Mac.
+For Rex, install the Kitty terminfo entry if needed.
 
 ```zsh
 infocmp xterm-kitty >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/kovidgoyal/kitty/master/terminfo/kitty.terminfo | tic -x -o ~/.terminfo /dev/stdin
@@ -64,17 +66,26 @@ exec zsh -l
 
 `all` also requires read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
-| Files under `~/.config/` | How they load |
+| File under `~/.config/` | Loaded by |
 | --- | --- |
-| `agentsfleet/.env`, `e2e/.env` | [.zshenv](.zshenv) loads each available file in interactive and non-interactive zsh. |
-| `agentsfleet/ui.env.local`, `agentsfleet/runner.env.local`, `agentsfleet/agentsfleetd.env.local` | The services read their respective files. |
+| `agentsfleet/.env` | [.zshenv](.zshenv) in interactive and non-interactive zsh |
+| `e2e/.env` | [.zshenv](.zshenv) in interactive and non-interactive zsh |
+| `agentsfleet/ui.env.local` | AgentsFleet UI |
+| `agentsfleet/runner.env.local` | AgentsFleet runner |
+| `agentsfleet/agentsfleetd.env.local` | AgentsFleet daemon |
 
-Zsh reads `.zshenv` automatically. The single line in [.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh). In a fresh local Rex tab, run `print -r -- "$TERM"` to confirm `xterm-kitty`. Inside tmux, expect `tmux-256color`.
+[.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh), including `~/.railway/env` when present. In a fresh Rex tab, `print -r -- "$TERM"` should show `xterm-kitty`. Inside tmux, expect `tmux-256color`.
 
 ## Change a version or vault reference
 
-`fleet-tools` installs Bun, Rust, cargo-shear, orly, gstack, EGM, the 1Password CLI, and the shared command-line tools. Edit `[tools]` for binary versions or `[vars]` for orly, gstack, and EGM, then rerun `./bin/fleet-tools`. [Version configuration](.config/mise/config.toml)
+For example, to update Rust from `1.100.0` to `1.100.1`, edit the existing line under `[tools]` in the [mise config](.config/mise/config.toml).
 
-The workstation runner token comes from `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To override a mapped secret, set its `NAME_REF` to the full 1Password field reference. [Vault mappings](lib/fleet/environment.py)
+```toml
+rust = "1.100.1"
+```
+
+From the dotfiles checkout, run `./bin/fleet-tools && ./bin/fleet-tools --check`. Pins for orly, gstack, and EGM live under `[vars]` in the same file.
+
+The runner token defaults to `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To use a different field, export its full `op://` reference as `AGENTSFLEET_RUNNER_TOKEN_REF` before running `fleet-env`. [Vault mappings](lib/fleet/environment.py)
 
 [MIT license](LICENSE)
