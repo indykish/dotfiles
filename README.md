@@ -15,7 +15,7 @@ Give your agent this README link and the prompt for the machine where it runs co
 
 **Local Mac · Claude or OpenCode**
 
-> Migrate my existing dotfiles checkout using the Local Mac steps below. Preserve access to the bootstrap token while replacing the generated files. Update my active .zshenv and .zshrc to load the files as documented, preserving other settings. After doctor passes, remove the obsolete provision-env-1password launcher or symlink and its startup references. Remove ~/.config/.env or old .local files only when you confirm the old provisioner owned them and the new files cover their settings. Keep unrelated files. Verify loading in a fresh zsh without printing values, then tell me to restart my terminal.
+> Follow the Local Mac steps below in my existing checkout. Keep the bootstrap token available. Back up my active shell files before linking the three files from this repo. Set up xterm-kitty for Rex. Once doctor passes, remove the old provision-env-1password launcher and any env files you confirm it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
 
 ## Cloud VM
 
@@ -31,28 +31,43 @@ With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The co
 
 ## Local Mac
 
-The provisioner uses the exported service account token or the one in your existing `~/.config/agentsfleet/.env`. On first setup, use a hidden zsh prompt:
+From the dotfiles checkout on `master`, update and link the shell files. Do the linking once. Save any local edits first. `ln -i` asks before replacing an existing file.
+
+```zsh
+git pull --ff-only
+mkdir -p ~/.config/zsh
+ln -si "$PWD/.config/zsh/interactive.zsh" ~/.config/zsh/
+ln -si "$PWD/.zshenv" "$PWD/.zshrc" "${ZDOTDIR:-$HOME}/"
+```
+
+For Rex, install the Kitty terminfo entry if it’s missing. Run this once on the Mac.
+
+```zsh
+infocmp xterm-kitty >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/kovidgoyal/kitty/master/terminfo/kitty.terminfo | tic -x -o ~/.terminfo /dev/stdin
+```
+
+`fleet-env` uses the exported token or the one in your existing `~/.config/agentsfleet/.env`. If this is your first setup, enter the token at a hidden zsh prompt.
 
 ```zsh
 read -rs 'OP_SERVICE_ACCOUNT_TOKEN?1Password service account token: ' && export OP_SERVICE_ACCOUNT_TOKEN
 ```
 
-From the dotfiles checkout, with `python3` and `op` on your path, run:
+With `python3` and `op` on your path, generate both scopes, confirm the write prompt, and restart zsh. On later refreshes, start here after `git pull --ff-only`.
 
 ```zsh
-git pull --ff-only
 ./bin/fleet-env --only all
 ./bin/fleet-env --only all --doctor
 exec zsh -l
 ```
 
-Confirm the write prompt. `all` provisions both AgentsFleet and E2E and also needs read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
+`all` also requires read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
 | Files under `~/.config/` | How they load |
 | --- | --- |
-| `agentsfleet/.env` | [.zshenv](.zshenv) loads shared exports and the service-file paths in each zsh process. |
+| `agentsfleet/.env`, `e2e/.env` | [.zshenv](.zshenv) loads each available file in interactive and non-interactive zsh. |
 | `agentsfleet/ui.env.local`, `agentsfleet/runner.env.local`, `agentsfleet/agentsfleetd.env.local` | The services read their respective files. |
-| `e2e/.env` | [.zshrc](.zshrc) loads E2E settings in interactive shells. |
+
+Zsh reads `.zshenv` automatically. The single line in [.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh). In a fresh local Rex tab, run `print -r -- "$TERM"` to confirm `xterm-kitty`. Inside tmux, expect `tmux-256color`.
 
 ## Change a version or vault reference
 
