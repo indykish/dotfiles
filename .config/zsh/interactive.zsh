@@ -18,6 +18,9 @@ if [[ ( $TERM == xterm-rex || ${TERM_PROGRAM:l} == rex ) && $TERM != (tmux*|scre
   export TERM=xterm-kitty
 fi
 
+if [[ -s "$HOME/.railway/env" ]]; then
+  source "$HOME/.railway/env"
+fi
 (( $+commands[mise] )) && eval "$(mise activate zsh)"
 fpath=("$HOME/.bun" "$HOME/.grok/completions/zsh" $fpath)
 autoload -Uz compinit && compinit
