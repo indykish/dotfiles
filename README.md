@@ -31,7 +31,7 @@ From your project checkout, run `~/dotfiles/bin/fleet-start bash` to open a shel
 
 ## Local Mac · Claude Code, Codex, or OpenCode
 
-> Set up this Mac using the steps below. Back up my shell files, preserve the bootstrap token, and enable xterm-kitty for Rex. After doctor passes, remove the old provision-env-1password launcher and only the env files it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
+> Set up this Mac using the steps below. Back up my shell files and preserve the bootstrap token. After doctor passes, remove the old provision-env-1password launcher and only the env files it owned and fleet-env replaced. Verify both scopes in a fresh zsh without printing values.
 
 Open a terminal on your Mac. Save any local edits and link the shell files once. Change the first line if your checkout lives elsewhere.
 
@@ -70,15 +70,7 @@ exec zsh -l
 
 [.zshrc](.zshrc) loads [interactive settings](.config/zsh/interactive.zsh), including `~/.railway/env` when present.
 
-**Rex** uses `TERM=xterm-kitty` with these dotfiles when the Mac has the Kitty terminfo entry. Terminal apps read that entry for capabilities such as colors and cursor movement. This command installs it only if it’s missing.
-
-```zsh
-infocmp xterm-kitty >/dev/null 2>&1 ||
-  curl -fsSL https://raw.githubusercontent.com/kovidgoyal/kitty/master/terminfo/kitty.terminfo |
-  tic -x -o ~/.terminfo /dev/stdin
-```
-
-Open a fresh Rex tab and run `print -r -- "$TERM"` to confirm `xterm-kitty`.
+In a fresh Rex tab, run `print -r -- "$TERM"` to check the terminal type.
 
 ## Change a version or vault reference
 
