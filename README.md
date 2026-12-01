@@ -47,7 +47,7 @@ The only secret a new VM needs in its process environment is `OP_SERVICE_ACCOUNT
    export OP_SERVICE_ACCOUNT_TOKEN
    ```
 
-Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. E2E commands also require read access to `E2E_WORK`. An enrolled runner can supply `AGENTSFLEET_RUNNER_TOKEN_REF`.
+Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. E2E commands also require read access to `E2E_WORK`. Persistent workstation provisioning reads `AGENTSFLEET_RUNNER_TOKEN` from `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To use another enrolled runner, set `AGENTSFLEET_RUNNER_TOKEN_REF` to its reference.
 
 ## 3. Start each chat from the working tree
 

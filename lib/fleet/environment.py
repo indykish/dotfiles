@@ -66,7 +66,9 @@ def runner_settings(source):
     runner = source.settings(AGENTSFLEET_API_URL="http://agentsfleetd:3000", RUNNER_HOST_ID="local-dev-runner",
                       RUNNER_SANDBOX_TIER="dev_none", RUNNER_NETWORK_POLICY="deny_all")
     if not source.session or os.getenv("AGENTSFLEET_RUNNER_TOKEN") or os.getenv("AGENTSFLEET_RUNNER_TOKEN_REF"):
-        runner["AGENTSFLEET_RUNNER_TOKEN"] = source.secret("AGENTSFLEET_RUNNER_TOKEN", "runner-token", "password credential")
+        runner["AGENTSFLEET_RUNNER_TOKEN"] = source.secret(
+            "AGENTSFLEET_RUNNER_TOKEN", "agentsfleet-dev-runner-ant", "runner-token", vault=dev
+        )
     return runner
 
 
