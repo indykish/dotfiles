@@ -31,12 +31,14 @@ With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The co
 
 ## Local Mac
 
-From the dotfiles checkout on `master`, update and link the shell files. Do the linking once. Save any local edits first. `ln -i` asks before replacing an existing file.
+Open a terminal on your Mac. If your dotfiles checkout is somewhere other than `~/dotfiles`, change the first line to its path. Link the shell files once. Save any local edits first. `ln -i` asks before replacing an existing file.
 
 ```zsh
-git pull --ff-only
-mkdir -p ~/.config/zsh
-ln -si "$PWD/.config/zsh/interactive.zsh" ~/.config/zsh/
+cd ~/dotfiles &&
+git switch master &&
+git pull --ff-only &&
+mkdir -p ~/.config/zsh &&
+ln -si "$PWD/.config/zsh/interactive.zsh" ~/.config/zsh/ &&
 ln -si "$PWD/.zshenv" "$PWD/.zshrc" "${ZDOTDIR:-$HOME}/"
 ```
 
