@@ -1,100 +1,63 @@
-# dotfiles
+# Indy's dotfiles
 
 [![gitleaks](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml/badge.svg?branch=master)](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml)
 [![orly](https://img.shields.io/npm/v/@agentsfleet/orly?label=orly)](https://www.npmjs.com/package/@agentsfleet/orly)
 
-Kishore's macOS setup. Names, emails, and paths are Kishore's, and the clone
-lives at `~/Projects/dotfiles`.
+My shell configuration, development tools, and 1Password setup for AI work on macOS and Linux.
 
-- [Git](https://git-scm.com)
-- [tmux](https://github.com/tmux/tmux)
-- [Starship](https://starship.rs)
-- [mise](https://mise.jdx.dev)
-- [iTerm2](https://iterm2.com)
-- [Rex](https://www.superlogical.com/updates/public-testing-beginning) (not installed yet)
-- Coding agents: [Claude Code](https://claude.com/claude-code),
-  [Codex](https://github.com/openai/codex), [Amp](https://ampcode.com),
-  [opencode](https://opencode.ai)
+## Set up with an agent
 
-> [!IMPORTANT]
-> Rules, gates, and agent governance moved to
-> [agentsfleet/orly](https://github.com/agentsfleet/orly). Run `orly init` in
-> each repository; nothing resolves out of this checkout.
+Give your agent this README link and the prompt for the machine where it runs commands.
 
-## Before you begin
+**Cloud VM · Agy Desktop, Codex, or Claude**
 
-- Git, with SSH access to GitHub
-- [Homebrew](https://brew.sh): `brew install coreutils && brew install --cask iterm2`
-- [mise](https://mise.jdx.dev/getting-started.html): `curl https://mise.run | sh`
-  (not the Homebrew build; `.zshrc` activates `~/.local/bin/mise`)
-- [gstack](https://github.com/garrytan/gstack)
-- The coding agents you use
+> Set up this VM using the Cloud VM steps below. Reuse my dotfiles checkout or clone indykish/dotfiles to ~/dotfiles. Install the tools, then use the host's OP_SERVICE_ACCOUNT_TOKEN for the agentsfleet scope. Use my existing desktop app. In its workspace instructions, record the absolute fleet-start path for chat startup and project commands. Run the smoke check below and report the result without printing secrets.
 
-## Set up a new machine
+**Local Mac · Claude or OpenCode**
 
-### 1. Clone
+> Migrate my existing dotfiles checkout using the Local Mac steps below. Preserve access to the bootstrap token while replacing the generated files. Update my active .zshenv and .zshrc to load the files as documented, preserving other settings. After doctor passes, remove the obsolete provision-env-1password launcher or symlink and its startup references. Remove ~/.config/.env or old .local files only when you confirm the old provisioner owned them and the new files cover their settings. Keep unrelated files. Verify loading in a fresh zsh without printing values, then tell me to restart my terminal.
 
-```bash
-git clone git@github.com:indykish/dotfiles.git ~/Projects/dotfiles
-cd ~/Projects/dotfiles
+## Cloud VM
+
+1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the VM's secret settings. Give the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
+2. Start with Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html). Reuse the dotfiles checkout or clone it with `git clone https://github.com/indykish/dotfiles.git ~/dotfiles`. From that checkout, run `./bin/fleet-tools` and `./bin/fleet-tools --check`.
+3. From the **project checkout**, run `~/dotfiles/bin/fleet-start` at the start of each chat to check tools and sync the branch. Prefix project commands with the same path. Substitute your actual dotfiles path if needed.
+
+```sh
+~/dotfiles/bin/fleet-start sh -ec 'test -r "$AGENTSFLEET_UI_ENV_FILE" && test -r "$AGENTSFLEET_RUNNER_ENV_FILE" && test -r "$AGENTSFLEET_RUSTD_ENV_FILE"'
 ```
 
-### 2. Link the configs
+With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The command inherits the shared credentials and three private file paths. The files are removed when it exits. For an interactive session, run `~/dotfiles/bin/fleet-start bash`.
 
-```bash
-for f in .zshrc .zshenv .tmux.conf .config/starship.toml .config/mise/config.toml \
-  .claude/settings.json .codex/config.toml .config/amp/settings.json \
-  .config/opencode/opencode.json bin/provision-env-1password; do
-  mkdir -p ~/"$(dirname "$f")" && ln -sfn "$PWD/$f" ~/"$f"
-done
+## Local Mac
+
+The provisioner uses the exported service account token or the one in your existing `~/.config/agentsfleet/.env`. On first setup, use a hidden zsh prompt:
+
+```zsh
+read -rs 'OP_SERVICE_ACCOUNT_TOKEN?1Password service account token: ' && export OP_SERVICE_ACCOUNT_TOKEN
 ```
 
-Symlinks, so changes you or an installer make show up here as a diff to commit.
-`ln -sfn` replaces whatever is already at the target; back it up first.
+From the dotfiles checkout, with `python3` and `op` on your path, run:
 
-### 3. Copy the Git config and install tools
-
-Change the name and emails in `.gitconfig` and `.gitconfig-agentsfleet` first.
-`cp -i` asks before overwriting.
-
-```bash
-cp -i .gitconfig .gitconfig-agentsfleet .gitignore_global ~/
-~/.local/bin/mise install
-exec zsh
+```zsh
+git pull --ff-only
+./bin/fleet-env --only all
+./bin/fleet-env --only all --doctor
+exec zsh -l
 ```
 
-Then install orly with `bun add -g @agentsfleet/orly`, and set the iTerm2
-profile font to MesloLGS NF 13.
+Confirm the write prompt. `all` provisions both AgentsFleet and E2E and also needs read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
-### 4. Write secret files (optional)
+| Files under `~/.config/` | How they load |
+| --- | --- |
+| `agentsfleet/.env` | [.zshenv](.zshenv) loads shared exports and the service-file paths in each zsh process. |
+| `agentsfleet/ui.env.local`, `agentsfleet/runner.env.local`, `agentsfleet/agentsfleetd.env.local` | The services read their respective files. |
+| `e2e/.env` | [.zshrc](.zshrc) loads E2E settings in interactive shells. |
 
-```bash
-provision-env-1password            # write
-provision-env-1password --doctor   # verify
-```
+## Change a version or vault reference
 
-Needs `OP_SERVICE_ACCOUNT_TOKEN` exported; never commit or print it. Writes
-these from 1Password, mode `600`:
+`fleet-tools` installs Bun, Rust, cargo-shear, orly, gstack, EGM, the 1Password CLI, and the shared command-line tools. Edit `[tools]` for binary versions or `[vars]` for orly, gstack, and EGM, then rerun `./bin/fleet-tools`. [Version configuration](.config/mise/config.toml)
 
-- `~/.config/agentsfleet/.env`: API keys, the Grafana dev connection
-  (`GRAFANA_SERVER` and `GRAFANA_TOKEN` for `gcx`, plus `GRAFANA_DEV_*`
-  namespace and datasource UIDs), and paths to the three files below
-- `~/.config/agentsfleet/ui.env.local`, `runner.env.local`, `agentsfleetd.env.local`
-- `~/.config/e2e/.env`
+The workstation runner token comes from `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To override a mapped secret, set its `NAME_REF` to the full 1Password field reference. [Vault mappings](lib/fleet/environment.py)
 
-## macOS process limits (optional)
-
-Only if you see `fork: resource temporarily unavailable`:
-
-```bash
-echo "kern.maxproc=16384" | sudo tee -a /etc/sysctl.conf
-echo "kern.maxprocperuid=8192" | sudo tee -a /etc/sysctl.conf
-sudo sysctl -w kern.maxproc=16384 kern.maxprocperuid=8192
-printf '%s\n' 'ulimit -u 8192' 'ulimit -n 65536' >> ~/.zshenv && exec zsh
-```
-
-Repeated runs append duplicate lines; inspect both files first.
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)

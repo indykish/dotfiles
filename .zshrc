@@ -56,7 +56,7 @@ use-freetype-build-flags() {
 use-mysqlclient-build-flags
 use-freetype-build-flags
 
-# --- Env files (flat, provisioned via ~/bin/provision-env-1password) ---
+# --- Env files (flat, provisioned via fleet-env --only e2e) ---
 [[ -f "${HOME}/.config/e2e/.env" ]]       && { set -a; source "${HOME}/.config/e2e/.env"; set +a; }
 
 # --- Tool activation ---

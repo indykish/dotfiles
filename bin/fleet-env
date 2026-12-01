@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Provision selected AgentsFleet or E2E settings from 1Password."""
+import argparse
+import os
+import re
+import shlex
+import stat
+import sys
+import subprocess
+import tempfile
+from contextlib import ExitStack
+from pathlib import Path
+
+# Resolve the library relative to the checkout when launched from any worktree.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from fleet.environment import Vault, agentsfleet, e2e_values
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", choices=("agentsfleet", "e2e", "all"), default="all")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--doctor", action="store_true", help="verify stored file modes and names")
+    mode.add_argument("--run", nargs=argparse.REMAINDER, metavar="COMMAND", help="run with private session files")
+    args = parser.parse_args()
+    if args.run == []:
+        parser.error("--run requires a command")
+    return args
+
+
+def render(path, values):
+    if path.name == ".env":
+        return "".join(f"export {k}={shlex.quote(v)}\n" for k, v in values.items())
+    for name, value in values.items():
+        if any(c in value for c in "\r\n'\0"):
+            raise SystemExit(f"Unsupported dotenv characters in {name}")
+    return "".join(f"{k}='{v}'\n" for k, v in values.items())
+
+
+def require_token(cached, session):
+    if not session and not os.getenv("OP_SERVICE_ACCOUNT_TOKEN") and cached.is_file():
+        token = subprocess.check_output(["bash", "-c", 'set +x; source "$1" >/dev/null && printf %s "$OP_SERVICE_ACCOUNT_TOKEN"', "bash", str(cached)])
+        os.environ["OP_SERVICE_ACCOUNT_TOKEN"] = token.decode()
+    if not os.getenv("OP_SERVICE_ACCOUNT_TOKEN"):
+        raise SystemExit("Inject OP_SERVICE_ACCOUNT_TOKEN in this process.")
+
+
+def verify(path, values):
+    if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != 0o600:
+        raise SystemExit(f"Expected a regular mode-600 file at {path}")
+    names = set(re.findall(r"^(?:export )?([A-Za-z_]\w*)=", path.read_text(), re.M))
+    if missing := values.keys() - names:
+        raise SystemExit(f"{path} missing {', '.join(sorted(missing))}")
+
+
+def write_files(files):
+    with ExitStack() as cleanup:
+        staged = {}
+        for path, values in files.items():
+            data = render(path, values)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+                staged[path] = Path(tmp.name)
+                cleanup.callback(staged[path].unlink, missing_ok=True)
+                tmp.write(data)
+        for path, tmp in staged.items():
+            tmp.replace(path)
+
+
+def main():
+    args = parse_args()
+    source = Vault(session=args.run is not None, doctor=args.doctor)
+    config = Path.home() / ".config"
+    cached = config / "agentsfleet/.env"
+    os.umask(0o077)
+    if not source.doctor:
+        require_token(cached, source.session)
+        if not source.session and input(f"Write {args.only} environment files under {config}? [y/N] ").lower() != "y":
+            return 0
+    with ExitStack() as cleanup:
+        files, exported = {}, {}
+        if args.only != "e2e":
+            root = cached.parent
+            if source.session:
+                root = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="agentsfleet-env.")))
+            exported, files = agentsfleet(source, root)
+            if not source.session:
+                files[cached] = exported
+        if args.only != "agentsfleet":
+            values = e2e_values(source)
+            if source.session:
+                exported.update(values)
+            else:
+                files[config / "e2e/.env"] = values
+        if source.doctor:
+            for path, values in files.items():
+                verify(path, values)
+        else:
+            write_files(files)
+        if source.session:
+            rc = subprocess.run(args.run, env={**os.environ, **exported}).returncode
+            return rc if rc >= 0 else 128 - rc
+        print(f"{args.only} environment files OK")
+        return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, EOFError) as error:
+        raise SystemExit(str(error)) from None

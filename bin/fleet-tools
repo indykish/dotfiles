@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Install the shared VM toolchain and skill sources.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/lib/fleet/runtime.sh"
+source "$root/lib/fleet/plugins.sh"
+config="$root/.config/mise/config.toml"
+
+version() { mise config get --file "$config" "$1"; }
+
+install_tools() {
+    local tools=() name pin paths orly_version
+    for name in bun rust python node 1password-cli cargo:cargo-shear gh yq gitleaks shellcheck actionlint cmake tuist; do
+        pin=$(version "tools.$name")
+        tools+=("$name@$pin")
+    done
+    mise install "${tools[@]}"
+    paths=$(mise bin-paths "${tools[@]}")
+    tool_path="$state/node_modules/.bin:$(printf '%s\n' "$paths" | paste -sd ':' -)"
+    export PATH="$tool_path:$PATH"
+    orly_version=$(version vars.orly)
+    bun add --exact "@agentsfleet/orly@$orly_version"
+    cargo shear --version
+    op --version
+    tuist version
+}
+
+case "${1:-}" in
+    --check) check_tools; exit ;;
+    '') ;;
+    *) echo 'Usage: fleet-tools [--check]' >&2; exit 2 ;;
+esac
+
+mkdir -p "$state"
+cd "$state"
+if ! command -v mise >/dev/null; then export PATH="$HOME/.local/bin:$PATH"; fi
+install_tools
+gstack_revision=$(version vars.gstack)
+egm_revision=$(version vars.egm)
+checkout_plugin gstack https://github.com/garrytan/gstack.git "$gstack_revision"
+checkout_plugin elephant-goldfish-model https://github.com/google/elephant-goldfish-model.git "$egm_revision"
+(cd gstack && bun install --frozen-lockfile && bun run build)
+link_skills "$state"
+check_tools
+tmp=$(mktemp "$state/tool-path.XXXXXX")
+printf '%s\n' "$tool_path" > "$tmp"
+mv "$tmp" "$state/tool-path"
