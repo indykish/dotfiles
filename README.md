@@ -11,7 +11,7 @@ git clone https://github.com/indykish/dotfiles.git "$HOME/dotfiles"
 cd "$HOME/dotfiles"
 # Install mise if this machine needs it.
 if ! command -v mise >/dev/null && ! test -x "$HOME/.local/bin/mise"; then
-  curl -fsSL https://mise.run -o /tmp/install-mise.sh && sh /tmp/install-mise.sh
+  installer=$(mktemp) && curl -fsSL https://mise.run -o "$installer" && sh "$installer"
 fi
 bin/fleet-tools agy
 ```
@@ -37,6 +37,7 @@ Clone the project once if you need a checkout:
 
 ```bash
 git clone https://github.com/agentsfleet/agentsfleet.git "$HOME/agentsfleet"
+cd "$HOME/agentsfleet"
 ```
 
 From the checkout or worktree you want to use, run **one** command:

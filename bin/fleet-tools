@@ -21,6 +21,11 @@ case "${1:-}" in
     agy|claude|codex|vm) host=$1 ;;
     *) echo 'Usage: fleet-tools agy|claude|codex|vm' >&2; exit 2 ;;
 esac
+if [[ $(uname -s) == Linux ]]; then
+    export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+    export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+    export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+fi
 mkdir -p "$state"
 cd "$state"
 if ! command -v mise >/dev/null; then
@@ -38,6 +43,7 @@ bun add --exact @agentsfleet/orly@0.60.4
 command -v orly >/dev/null
 cargo shear --version
 op --version
+tuist version
 for repo in gstack elephant-goldfish-model; do
     case "$repo" in
         gstack) owner=garrytan ;;
