@@ -1,94 +1,63 @@
-# AgentsFleet setup
+# Indy's dotfiles
 
 [![gitleaks](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml/badge.svg?branch=master)](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml)
 [![orly](https://img.shields.io/npm/v/@agentsfleet/orly?label=orly)](https://www.npmjs.com/package/@agentsfleet/orly)
 
-Set up the macOS or Linux machine where Antigravity Desktop, Codex, Claude, or your terminal runs project commands. Each uses the same tools and the same AgentsFleet environment.
+My shell configuration, development tools, and 1Password setup for AI work on macOS and Linux.
 
-## 1. Install tools once per host
+## Set up with an agent
 
-Start with Git, Bash, curl, and access to the AgentsFleet repository.
+Give your agent this README link and the prompt for the machine where it runs commands.
 
-```bash
-git clone https://github.com/indykish/dotfiles.git "$HOME/dotfiles"
-cd "$HOME/dotfiles"
-# Install mise if this machine needs it.
-if ! command -v mise >/dev/null && ! test -x "$HOME/.local/bin/mise"; then
-  installer=$(mktemp) && curl -fsSL https://mise.run -o "$installer" && sh "$installer"
-fi
-bin/fleet-tools
+**Cloud VM · Agy Desktop, Codex, or Claude**
+
+> Set up this VM using the Cloud VM steps below. Reuse my dotfiles checkout or clone indykish/dotfiles to ~/dotfiles. Install the tools, then use the host's OP_SERVICE_ACCOUNT_TOKEN for the agentsfleet scope. Use my existing desktop app. In its workspace instructions, record the absolute fleet-start path for chat startup and project commands. Run the smoke check below and report the result without printing secrets.
+
+**Local Mac · Claude or OpenCode**
+
+> Migrate my existing dotfiles checkout using the Local Mac steps below. Preserve access to the bootstrap token while replacing the generated files. Update my active .zshenv and .zshrc to load the files as documented, preserving other settings. After doctor passes, remove the obsolete provision-env-1password launcher or symlink and its startup references. Remove ~/.config/.env or old .local files only when you confirm the old provisioner owned them and the new files cover their settings. Keep unrelated files. Verify loading in a fresh zsh without printing values, then tell me to restart my terminal.
+
+## Cloud VM
+
+1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the VM's secret settings. Give the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
+2. Start with Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html). Reuse the dotfiles checkout or clone it with `git clone https://github.com/indykish/dotfiles.git ~/dotfiles`. From that checkout, run `./bin/fleet-tools` and `./bin/fleet-tools --check`.
+3. From the **project checkout**, run `~/dotfiles/bin/fleet-start` at the start of each chat to check tools and sync the branch. Prefix project commands with the same path. Substitute your actual dotfiles path if needed.
+
+```sh
+~/dotfiles/bin/fleet-start sh -ec 'test -r "$AGENTSFLEET_UI_ENV_FILE" && test -r "$AGENTSFLEET_RUNNER_ENV_FILE" && test -r "$AGENTSFLEET_RUSTD_ENV_FILE"'
 ```
 
-The installer builds the shared tools and links skills under `~/.agents/skills`. It can run on a VM before you install or open any agent app. Docker-dependent tests also need a running Docker engine with the privileges required by the test.
+With a command, `fleet-start` calls `fleet-env --only agentsfleet --run`. The command inherits the shared credentials and three private file paths. The files are removed when it exits. For an interactive session, run `~/dotfiles/bin/fleet-start bash`.
 
-### Change a tool version
+## Local Mac
 
-1. Edit [.config/mise/config.toml](.config/mise/config.toml). Under `[tools]`, change the version next to the tool name, such as `bun`, `rust`, `"cargo:cargo-shear"`, or `tuist`. Replace `latest` with a release to pin a tool.
-2. Under `[vars]`, set `orly` to an npm release and `gstack` or `egm` to the desired upstream Git commit. The installer checks out those commits before building gstack and linking the skills.
-3. Commit the change. On each host, run `git -C ~/dotfiles pull --ff-only` and `~/dotfiles/bin/fleet-tools`. Chat startup reuses the installed tools. Project-level toolchain pins still apply in their respective repositories.
+The provisioner uses the exported service account token or the one in your existing `~/.config/agentsfleet/.env`. On first setup, use a hidden zsh prompt:
 
-## 2. Configure 1Password once
-
-The only secret a new VM needs in its process environment is `OP_SERVICE_ACCOUNT_TOKEN`. Complete steps 1 and 2 once in 1Password, then inject the token on each VM.
-
-1. Use the following fields on the existing items in `ZMB_CD_DEV`. When connecting to an existing database, verify that its data was encrypted with the selected master key.
-
-   | Variable | Item | Field |
-   | --- | --- | --- |
-   | `ENCRYPTION_MASTER_KEY` | `encryption-master-key` | `credential` |
-   | `AGENTSFLEET_API_KEY` | `agentsfleet-admin` | `api-key` |
-   | `ANTHROPIC_API_KEY` | `agentsfleet-anthropic-api-token` | `credential` |
-
-2. In vault `ZMB_CD_DEV`, check that the `clerk-dev` item's `publishable-key`, `secret-key`, and `issuer` belong to your intended development Clerk instance. Both publishable-key names in the UI file use this field. To use another field, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_REF` and `CLERK_PUBLISHABLE_KEY_REF` to its full 1Password reference.
-3. Give the service account read access to `ZMB_CD_DEV` for the development items and `ZMB_LOCAL_ENV` for the existing tool credentials. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host's secret environment settings. For a local Bash terminal, enter it at a hidden prompt:
-
-   ```bash
-   read -rsp '1Password service account token: ' OP_SERVICE_ACCOUNT_TOKEN && echo
-   export OP_SERVICE_ACCOUNT_TOKEN
-   ```
-
-Session commands use an explicit `NAME_REF` first, an existing `NAME` binding second, and the mapped vault field third. E2E commands also require read access to `E2E_WORK`. Persistent workstation provisioning reads `AGENTSFLEET_RUNNER_TOKEN` from `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To use another enrolled runner, set `AGENTSFLEET_RUNNER_TOKEN_REF` to its reference.
-
-## 3. Start each chat from the working tree
-
-Clone the project once if you need a checkout:
-
-```bash
-git clone https://github.com/agentsfleet/agentsfleet.git "$HOME/agentsfleet"
-cd "$HOME/agentsfleet"
+```zsh
+read -rs 'OP_SERVICE_ACCOUNT_TOKEN?1Password service account token: ' && export OP_SERVICE_ACCOUNT_TOKEN
 ```
 
-Open your desktop app normally and select the project checkout. Put these instructions in the app's workspace rules or task-start instructions:
+From the dotfiles checkout, with `python3` and `op` on your path, run:
 
-```text
-At the beginning of each chat, run ~/dotfiles/bin/fleet-start from the project checkout.
-Run project commands through ~/dotfiles/bin/fleet-start so each command inherits the AgentsFleet environment.
+```zsh
+git pull --ff-only
+./bin/fleet-env --only all
+./bin/fleet-env --only all --doctor
+exec zsh -l
 ```
 
-`fleet-start` checks tools and fetches the current branch's upstream. It fast-forwards when possible and reports a dirty tree that needs updating, a diverged branch, or a detached head. For multiple checkouts, pass one `--repo /absolute/path` per checkout.
+Confirm the write prompt. `all` provisions both AgentsFleet and E2E and also needs read access to `E2E_WORK`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
-To work in the desktop app's terminal or a VM shell, run this once from the checkout:
+| Files under `~/.config/` | How they load |
+| --- | --- |
+| `agentsfleet/.env` | [.zshenv](.zshenv) loads shared exports and the service-file paths in each zsh process. |
+| `agentsfleet/ui.env.local`, `agentsfleet/runner.env.local`, `agentsfleet/agentsfleetd.env.local` | The services read their respective files. |
+| `e2e/.env` | [.zshrc](.zshrc) loads E2E settings in interactive shells. |
 
-```bash
-~/dotfiles/bin/fleet-start bash
-```
+## Change a version or vault reference
 
-Run commands in the resulting shell and type `exit` when finished. For a single tool call use, for example, `~/dotfiles/bin/fleet-start make lint-all`.
+`fleet-tools` installs Bun, Rust, cargo-shear, orly, gstack, EGM, the 1Password CLI, and the shared command-line tools. Edit `[tools]` for binary versions or `[vars]` for orly, gstack, and EGM, then rerun `./bin/fleet-tools`. [Version configuration](.config/mise/config.toml)
 
-## Select only the environment you need
+The workstation runner token comes from `op://ZMB_CD_DEV/agentsfleet-dev-runner-ant/runner-token`. To override a mapped secret, set its `NAME_REF` to the full 1Password field reference. [Vault mappings](lib/fleet/environment.py)
 
-`fleet-start` selects AgentsFleet. For direct use after the tool install, load its executable paths in Bash:
-
-```bash
-export PATH="$(cat "${FLEET_TOOL_HOME:-$HOME/.local/share/fleet-tools}/tool-path"):$PATH"
-~/dotfiles/bin/fleet-env --only agentsfleet --run bash
-~/dotfiles/bin/fleet-env --only e2e --run bash
-```
-
-Each command opens a shell for the selected scope. Exit the shell after its services stop. The provisioner removes its temporary UI, runner, and daemon files when the foreground command exits. The session pepper and encryption key are inherited by the native daemon.
-
-To write persistent workstation files, run `~/dotfiles/bin/fleet-env --only agentsfleet` or `--only e2e` and confirm the destination. Use `--only all` for both. Verify the selected files with `~/dotfiles/bin/fleet-env --only agentsfleet --doctor` or the corresponding scope.
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)
