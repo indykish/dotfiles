@@ -79,8 +79,13 @@ def agentsfleet(source, root):
     daemon["CLERK_SECRET_KEY"] = ui["CLERK_SECRET_KEY"]
     pepper = source.secret("AUTH_SESSION_CODE_PEPPER", "auth-session-code-pepper", alias="AUTH_CODE_PEPPER")
     if source.session:
-        for name in ("ENCRYPTION_MASTER_KEY", "AGENTSFLEET_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_WORKSPACE_ID"):
-            shared[name] = source.secret(name, "agent-session", name, vault=dev)
+        for name, item, field in (
+            ("ENCRYPTION_MASTER_KEY", "encryption-master-key", "credential"),
+            ("AGENTSFLEET_API_KEY", "agentsfleet-admin", "api-key"),
+            ("ANTHROPIC_API_KEY", "agentsfleet-anthropic-api-token", "credential"),
+            ("ANTHROPIC_WORKSPACE_ID", "agentsfleet-anthropic-api-token", "workspace-id"),
+        ):
+            shared[name] = source.secret(name, item, field, vault=dev)
         if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["ENCRYPTION_MASTER_KEY"]):
             raise SystemExit("ENCRYPTION_MASTER_KEY must contain 64 hexadecimal characters.")
         shared.update(AUTH_SESSION_CODE_PEPPER=pepper, AUTH_CODE_PEPPER=pepper,
