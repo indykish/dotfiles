@@ -14,7 +14,11 @@ Give your agent this README and the prompt for its environment.
 > Set up this cloud session using the steps below. Use my existing desktop app. Record the absolute `fleet-start` path in the workspace instructions for new chats and project commands. Run the file check and report the result without printing secrets.
 
 1. Set `OP_SERVICE_ACCOUNT_TOKEN` in the host’s secret settings. Grant the service account read access to `ZMB_LOCAL_ENV` and `ZMB_CD_DEV`.
-2. With Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html) installed, open your dotfiles checkout or clone it with `git clone https://github.com/indykish/dotfiles.git ~/dotfiles`. From the checkout, run `./bin/fleet-tools && ./bin/fleet-tools --check`.
+2. With Git, Bash, and [mise](https://mise.jdx.dev/getting-started.html) installed. 
+```sh
+git clone https://github.com/indykish/dotfiles.git ~/dotfiles
+/bin/fleet-tools && ./bin/fleet-tools --check`
+```
 3. From the **project checkout**, run `~/dotfiles/bin/fleet-start` at the start of each chat to check tools and sync the branch. Prefix project commands with that path. Adjust it if your dotfiles live elsewhere.
 
 ```sh
