@@ -1,75 +1,47 @@
 #!/usr/bin/env bash
-# Install shared developer tools once for the chosen agent on a Mac or Linux VM.
+# Install the shared VM toolchain and skill sources.
 set -euo pipefail
-state=${FLEET_TOOL_HOME:-"$HOME/.local/share/fleet-tools"}
-if [[ -f "$state/tool-path" ]]; then
-    IFS= read -r tool_path < "$state/tool-path"
+root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/lib/fleet/runtime.sh"
+source "$root/lib/fleet/plugins.sh"
+config="$root/.config/mise/config.toml"
+
+version() { mise config get --file "$config" "$1"; }
+
+install_tools() {
+    local tools=() name pin paths orly_version
+    for name in bun rust python node 1password-cli cargo:cargo-shear gh yq gitleaks shellcheck actionlint cmake tuist; do
+        pin=$(version "tools.$name")
+        tools+=("$name@$pin")
+    done
+    mise install "${tools[@]}"
+    paths=$(mise bin-paths "${tools[@]}")
+    tool_path="$state/node_modules/.bin:$(printf '%s\n' "$paths" | paste -sd ':' -)"
     export PATH="$tool_path:$PATH"
-fi
-bin=$(cd "$(dirname "$0")" && pwd)
+    orly_version=$(version vars.orly)
+    bun add --exact "@agentsfleet/orly@$orly_version"
+    cargo shear --version
+    op --version
+    tuist version
+}
+
 case "${1:-}" in
-    --check)
-        for cmd in python3 git bun node rustc cargo cargo-shear op orly gh yq gitleaks shellcheck actionlint cmake tuist; do
-            command -v "$cmd" >/dev/null || { echo "Missing $cmd. Run fleet-tools for your host." >&2; exit 1; }
-        done
-        for skill in orly-build egm-review; do
-            [[ -r "$HOME/.agents/skills/$skill/SKILL.md" ]] || { echo "Missing $skill skill" >&2; exit 1; }
-        done
-        [[ -r "$HOME/.agents/skills/gstack-review/SKILL.md" || -x "$state/gstack/browse/dist/browse" ]] ||
-            { echo "Missing gstack. Run fleet-tools for your host." >&2; exit 1; }
-        exit 0 ;;
-    agy|claude|codex|vm) host=$1 ;;
-    *) echo 'Usage: fleet-tools agy|claude|codex|vm' >&2; exit 2 ;;
+    --check) check_tools; exit ;;
+    '') ;;
+    *) echo 'Usage: fleet-tools [--check]' >&2; exit 2 ;;
 esac
-if [[ $(uname -s) == Linux ]]; then
-    export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-    export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-    export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-fi
+
 mkdir -p "$state"
 cd "$state"
-if ! command -v mise >/dev/null; then
-    export PATH="$HOME/.local/bin:$PATH"
-    command -v mise >/dev/null || { echo 'Install mise from https://mise.jdx.dev/getting-started.html' >&2; exit 1; }
-fi
-tools=(bun@1.4.5 rust@1.100.0 python@3.14 node@26 1password-cli@latest
-       cargo:cargo-shear@1.14.0 gh@latest yq@latest gitleaks@latest shellcheck@latest
-       actionlint@latest cmake@3.31.12 tuist@4.214.1)
-mise install "${tools[@]}"
-paths=$(mise bin-paths "${tools[@]}")
-tool_path="$state/node_modules/.bin:$(printf '%s\n' "$paths" | paste -sd ':' -)"
-export PATH="$tool_path:$PATH"
-bun add --exact @agentsfleet/orly@0.60.4
-command -v orly >/dev/null
-cargo shear --version
-op --version
-tuist version
-for repo in gstack elephant-goldfish-model; do
-    case "$repo" in
-        gstack) owner=garrytan ;;
-        elephant-goldfish-model) owner=google ;;
-    esac
-    [[ -d "$repo/.git" ]] || git clone --depth 1 "https://github.com/$owner/$repo.git" "$repo"
-done
-gstack_host=$host
-[[ $host != vm ]] || gstack_host=codex
-(cd gstack && ./setup --host "$gstack_host")
-case "$host" in
-    agy) agy plugin install https://github.com/google/elephant-goldfish-model ;;
-    claude) claude plugin marketplace add "$state/elephant-goldfish-model"
-           claude plugin install egm@egm ;;
-    codex) codex plugin marketplace add "$state/elephant-goldfish-model"
-           codex plugin add egm@egm ;;
-esac
-skills="$HOME/.agents/skills"
-mkdir -p "$skills"
-for skill in "$state"/node_modules/@agentsfleet/orly/skills/orly-* "$state"/elephant-goldfish-model/skills/egm-*; do
-    [[ -f "$skill/SKILL.md" ]]
-    target="$skills/${skill##*/}"
-    [[ "$target" -ef "$skill" ]] && continue
-    python3 -c 'from pathlib import Path; import sys; Path(sys.argv[2]).symlink_to(sys.argv[1])' "$skill" "$target"
-done
+if ! command -v mise >/dev/null; then export PATH="$HOME/.local/bin:$PATH"; fi
+install_tools
+gstack_revision=$(version vars.gstack)
+egm_revision=$(version vars.egm)
+checkout_plugin gstack https://github.com/garrytan/gstack.git "$gstack_revision"
+checkout_plugin elephant-goldfish-model https://github.com/google/elephant-goldfish-model.git "$egm_revision"
+(cd gstack && bun install --frozen-lockfile && bun run build)
+link_skills "$state"
+check_tools
 tmp=$(mktemp "$state/tool-path.XXXXXX")
 printf '%s\n' "$tool_path" > "$tmp"
 mv "$tmp" "$state/tool-path"
-"$bin/fleet-tools" --check

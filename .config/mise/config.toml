@@ -30,6 +30,7 @@ usage = "latest"
 protobuf = "latest"
 glab = { version = "latest", exe = "glab" }
 tmux = "latest"
+tuist = "4.214.1"
 node = "26"
 actionlint = "latest"
 gitleaks = "latest"
@@ -57,3 +58,9 @@ idiomatic_version_file_enable_tools = ["python", "rust"]
 show_tools = true
 
 [env]
+
+[vars]
+# Agent packages installed outside mise's tool registry.
+orly = "0.60.4"
+gstack = "237371474bda407ccd2344f696b9508c55006c2d"
+egm = "f0ba151b252c9abf1318d9fe857a43265d06de89"

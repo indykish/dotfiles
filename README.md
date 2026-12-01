@@ -1,10 +1,13 @@
 # AgentsFleet setup
 
-Use the same commands on macOS or Linux with Antigravity, Codex, Claude Code, or a terminal. Run them on the computer where the agent executes shell commands.
+[![gitleaks](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml/badge.svg?branch=master)](https://github.com/indykish/dotfiles/actions/workflows/gitleaks.yml)
+[![orly](https://img.shields.io/npm/v/@agentsfleet/orly?label=orly)](https://www.npmjs.com/package/@agentsfleet/orly)
+
+Set up the macOS or Linux machine where Antigravity Desktop, Codex, Claude, or your terminal runs project commands. Each uses the same tools and the same AgentsFleet environment.
 
 ## 1. Install tools once per host
 
-Start with Git, Bash, curl, your agent CLI, and access to the AgentsFleet repository. On a plain VM use Bash as your agent shell.
+Start with Git, Bash, curl, and access to the AgentsFleet repository.
 
 ```bash
 git clone https://github.com/indykish/dotfiles.git "$HOME/dotfiles"
@@ -13,12 +16,20 @@ cd "$HOME/dotfiles"
 if ! command -v mise >/dev/null && ! test -x "$HOME/.local/bin/mise"; then
   installer=$(mktemp) && curl -fsSL https://mise.run -o "$installer" && sh "$installer"
 fi
-bin/fleet-tools agy
+bin/fleet-tools
 ```
 
-Choose `agy`, `codex`, `claude`, or `vm` for the last argument. The installer sets up Bun, Rust, cargo-shear, Python, Node, the 1Password CLI, orly, gstack, EGM, GitHub CLI, yq, gitleaks, shellcheck, actionlint, CMake and Tuist. The VM option installs skills locally and uses gstack's Codex layout. Restart your agent after installing its skills. Docker-dependent tests also require a running Docker engine with the privileges required by the test.
+The installer builds the shared tools and links skills under `~/.agents/skills`. It can run on a VM before you install or open any agent app. Docker-dependent tests also need a running Docker engine with the privileges required by the test.
+
+### Change a tool version
+
+1. Edit [.config/mise/config.toml](.config/mise/config.toml). Under `[tools]`, change the version next to the tool name, such as `bun`, `rust`, `"cargo:cargo-shear"`, or `tuist`. Replace `latest` with a release to pin a tool.
+2. Under `[vars]`, set `orly` to an npm release and `gstack` or `egm` to the desired upstream Git commit. The installer checks out those commits before building gstack and linking the skills.
+3. Commit the change. On each host, run `git -C ~/dotfiles pull --ff-only` and `~/dotfiles/bin/fleet-tools`. Chat startup reuses the installed tools. Project-level toolchain pins still apply in their respective repositories.
 
 ## 2. Configure 1Password once
+
+The only secret a new VM needs in its process environment is `OP_SERVICE_ACCOUNT_TOKEN`. Complete steps 1 and 2 once in 1Password, then inject the token on each VM.
 
 1. In vault `ZMB_LOCAL_ENV`, create an item named `agent-session`. Add four fields named exactly `ENCRYPTION_MASTER_KEY`, `AGENTSFLEET_API_KEY`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_WORKSPACE_ID`. Populate them from the intended existing environment. Keep the encryption key that protects the data you will use.
 2. In vault `ZMB_CD_DEV`, check that the `clerk-dev` item's `publishable-key`, `secret-key`, and `issuer` belong to your intended development Clerk instance. Both publishable-key names in the UI file use this field. To use another field, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY_REF` and `CLERK_PUBLISHABLE_KEY_REF` to its full 1Password reference.
@@ -40,18 +51,22 @@ git clone https://github.com/agentsfleet/agentsfleet.git "$HOME/agentsfleet"
 cd "$HOME/agentsfleet"
 ```
 
-From the checkout or worktree you want to use, run **one** command:
+Open your desktop app normally and select the project checkout. Put these instructions in the app's workspace rules or task-start instructions:
 
-| Host | Command |
-| --- | --- |
-| Antigravity CLI | `~/dotfiles/bin/fleet-start -- agy` |
-| Codex CLI | `~/dotfiles/bin/fleet-start -- codex` |
-| Claude Code | `~/dotfiles/bin/fleet-start -- claude` |
-| VM terminal | `~/dotfiles/bin/fleet-start -- bash` |
+```text
+At the beginning of each chat, run ~/dotfiles/bin/fleet-start from the project checkout.
+Run project commands through ~/dotfiles/bin/fleet-start so each command inherits the AgentsFleet environment.
+```
 
-The launcher checks tools, fetches the current branch's upstream, fast-forwards when possible, and starts the command with its environment. It reports dirty trees that would need updating, diverged branches and detached heads. To synchronize several checkouts, pass one `--repo /absolute/path` per checkout before `--`. A development command runs in the directory where you invoked the launcher.
+`fleet-start` checks tools and fetches the current branch's upstream. It fast-forwards when possible and reports a dirty tree that needs updating, a diverged branch, or a detached head. For multiple checkouts, pass one `--repo /absolute/path` per checkout.
 
-For a hosted chat with an existing agent process, configure its task-start instructions to run `~/dotfiles/bin/fleet-start --sync-only` from the checkout. Run development commands through `~/dotfiles/bin/fleet-start -- make <target>` in that environment. Replace `~/dotfiles` with the installed path. A shell hook's exports reach its children. GUI apps need a hook or a wrapped shell command inside the app's execution environment.
+To work in the desktop app's terminal or a VM shell, run this once from the checkout:
+
+```bash
+~/dotfiles/bin/fleet-start bash
+```
+
+Run commands in the resulting shell and type `exit` when finished. For a single tool call use, for example, `~/dotfiles/bin/fleet-start make lint-all`.
 
 ## Select only the environment you need
 
