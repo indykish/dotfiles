@@ -62,7 +62,7 @@ With `python3` and `op` on your path, generate both scopes, confirm the write pr
 exec zsh -l
 ```
 
-`all` also requires read access to `E2E_WORK`. The AgentsFleet scope reads `vercel-bypass-app` from `ZMB_CD_PROD`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
+Both scopes need read access to `E2E_WORK`: the AgentsFleet scope reads `blaze-api-token` from it, and `vercel-bypass-app` from `ZMB_CD_PROD`. For AgentsFleet alone, use `--only agentsfleet` on both lines.
 
 | File under `~/.config/` | Loaded by |
 | --- | --- |

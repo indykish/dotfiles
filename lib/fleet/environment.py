@@ -40,6 +40,9 @@ def shared_settings(source):
         ("ZAI_API_TOKEN", "glm-api-token"),
     ):
         shared[name] = source.secret(name, item, "password credential")
+    # Its item sits in the work vault, so a session reads it only when its host names it.
+    if not source.session or os.getenv("BLAZE_API_TOKEN") or os.getenv("BLAZE_API_TOKEN_REF"):
+        shared["BLAZE_API_TOKEN"] = source.secret("BLAZE_API_TOKEN", "blaze-api-token", vault="E2E_WORK")
     shared["TYPESAFE_API_KEY"] = source.secret("TYPESAFE_API_KEY", "typesafe-api-token")
     for name, field in (
         ("GRAFANA_SERVER", "grafana-url"), ("GRAFANA_TOKEN", "grafana-sa-token"),
@@ -84,10 +87,10 @@ def agentsfleet(source, root):
     daemon["OIDC_ISSUER"] = source.secret("OIDC_ISSUER", "clerk-dev", "issuer", dev)
     daemon["CLERK_SECRET_KEY"] = ui["CLERK_SECRET_KEY"]
     pepper = source.secret("AUTH_SESSION_CODE_PEPPER", "auth-session-code-pepper", alias="AUTH_CODE_PEPPER")
+    shared["AGENTSFLEET_API_KEY"] = source.secret("AGENTSFLEET_API_KEY", "agentsfleet-admin", "api-key", vault=dev)
     if source.session:
         for name, item, field in (
             ("ENCRYPTION_MASTER_KEY", "encryption-master-key", "credential"),
-            ("AGENTSFLEET_API_KEY", "agentsfleet-admin", "api-key"),
             ("ANTHROPIC_API_KEY", "agentsfleet-anthropic-api-token", "credential"),
         ):
             shared[name] = source.secret(name, item, field, vault=dev)
