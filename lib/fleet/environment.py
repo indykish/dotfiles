@@ -87,7 +87,6 @@ def agentsfleet(source, root):
     daemon["OIDC_ISSUER"] = source.secret("OIDC_ISSUER", "clerk-dev", "issuer", dev)
     daemon["CLERK_SECRET_KEY"] = ui["CLERK_SECRET_KEY"]
     pepper = source.secret("AUTH_SESSION_CODE_PEPPER", "auth-session-code-pepper", alias="AUTH_CODE_PEPPER")
-    shared["AGENTSFLEET_API_KEY"] = source.secret("AGENTSFLEET_API_KEY", "agentsfleet-admin", "api-key", vault=dev)
     if source.session:
         for name, item, field in (
             ("ENCRYPTION_MASTER_KEY", "encryption-master-key", "credential"),
