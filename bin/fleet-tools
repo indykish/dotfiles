@@ -10,7 +10,7 @@ version() { mise config get --file "$config" "$1"; }
 
 install_tools() {
     local tools=() name pin paths orly_version
-    for name in bun rust python node 1password-cli cargo:cargo-shear gh yq gitleaks shellcheck actionlint cmake tuist; do
+    for name in bun rust python node 1password-cli cargo:cargo-shear gh yq gitleaks shellcheck actionlint cmake; do
         pin=$(version "tools.$name")
         tools+=("$name@$pin")
     done
@@ -22,7 +22,6 @@ install_tools() {
     bun add --exact "@agentsfleet/orly@$orly_version"
     cargo shear --version
     op --version
-    tuist version
 }
 
 case "${1:-}" in

@@ -13,7 +13,7 @@ fi
 
 check_tools() {
     local cmd skill
-    for cmd in python3 git bun node rustc cargo cargo-shear op orly gh yq gitleaks shellcheck actionlint cmake tuist; do
+    for cmd in python3 git bun node rustc cargo cargo-shear op orly gh yq gitleaks shellcheck actionlint cmake; do
         command -v "$cmd" >/dev/null || { echo "Missing $cmd. Run fleet-tools." >&2; return 1; }
     done
     for skill in orly-build egm-review; do
