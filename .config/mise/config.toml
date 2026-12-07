@@ -60,6 +60,6 @@ show_tools = true
 
 [vars]
 # Agent packages installed outside mise's tool registry.
-orly = "0.60.4"
+orly = "0.100.0"
 gstack = "237371474bda407ccd2344f696b9508c55006c2d"
 egm = "f0ba151b252c9abf1318d9fe857a43265d06de89"
